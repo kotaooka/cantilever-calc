@@ -21,20 +21,19 @@ function serve() {
 }
 
 const CASES = [
-  { mode: 'to20', mat: 'a5052', alpha: '23.8', L: '150.012', T1: '26.5', T2: '60', p: '5', t: '0.5', lo: '-20', hi: '80' },
-  { mode: 'change', mat: 'sus304', alpha: '17.3', L: '200', T1: '20', T2: '85', p: '3', t: '1', lo: '-20', hi: '120' },
-  { mode: 'change', mat: 'pom', alpha: '100', L: '50', T1: '23', T2: '-10', p: '10', t: '0', lo: '-20', hi: '80' },
-  { mode: 'to20', mat: 'custom', alpha: '11.5', L: '10', T1: '20', T2: '20', p: '0', t: '0', lo: '-20', hi: '80' },
-  { mode: 'to20', mat: 'custom', alpha: '', L: '1,5', T1: '-300', T2: '', p: '-1', t: 'x', lo: '80', hi: '-20' },
-  { mode: 'change', mat: 'custom', alpha: '2000', L: '1e7', T1: '20000', T2: '', p: '0', t: '0', lo: '-20', hi: '20000' },
-  { mode: 'to20', mat: 'quartz', alpha: '0.55', L: '100', T1: '200', T2: '60', p: '0', t: '0', lo: '300', hi: '400' },
+  { mode: 'forward', mat: 'pc', E: '2340', h: '1', b: '10', L: '30', d: '0.5', P: '0.1', unit: 'N', th: '0.05', pe: '10', tl: '0.5' },
+  { mode: 'inverse', mat: 'pa6-cond', E: '900', h: '2', b: '20', L: '60', d: '1', P: '15', unit: 'gf', th: '0.1', pe: '20', tl: '1' },
+  { mode: 'forward', mat: 'pa66-gf30-dry', E: '8600', h: '3', b: '5', L: '20', d: '3', P: '1', unit: 'N', th: '0', pe: '0', tl: '0' },
+  { mode: 'inverse', mat: 'custom', E: '2000', h: '1', b: '10', L: '30', d: '0.5', P: '1000', unit: 'N', th: '0', pe: '0', tl: '0' },
+  { mode: 'forward', mat: 'custom', E: '', h: '1,5', b: '-1', L: 'x', d: '0', P: '', unit: 'N', th: '-1', pe: '100', tl: '30' },
 ];
 
 async function state(page) {
-  return page.evaluate(() => ({
-    k: ['k1', 'k2', 'k3'].map(id => document.getElementById(id).textContent),
+  const norm = o => JSON.parse(JSON.stringify(o).replace(/[〜–]/g, '~'));
+  return norm(await page.evaluate(() => ({
+    k: ['k1', 'k2', 'k3'].map(id => document.getElementById(id).textContent), tbl: [...document.querySelectorAll('#tbl td')].map(td => td.textContent).filter(x => /^[\d.]+$/.test(x)),
     nums: [...document.querySelectorAll('#res td')].map(td => td.firstChild ? td.firstChild.textContent : ''),
-  }));
+  })));
 }
 
 async function leftovers(page) {
@@ -82,7 +81,7 @@ async function leftovers(page) {
   const ids = await en.evaluate(() => [...document.querySelectorAll('#mat option')].map(o => o.value));
   for (const id of ids) {
     await en.selectOption('#mat', id);
-    for (const m of ['to20', 'change']) {
+    for (const m of ['forward', 'inverse']) {
       await en.click(`#mode button[data-m="${m}"]`);
       const left = await leftovers(en);
       if (left.length) problems.push(`英語版に日本語が残る（材料 ${id}・${m}）: ${left.join(' | ')}`);

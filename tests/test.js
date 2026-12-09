@@ -130,6 +130,59 @@ M.MATERIALS.forEach(m => test(`材料 ${m.id} に名前と出典がある`, () =
   assert.ok(m.src && m.src.title && /^https:\/\//.test(m.src.url) && m.src.std && m.src.cond, '出典');
 }));
 
+const fs = require('fs');
+const EN = require('../tools/make-en.js');
+const { scan } = require('../tools/i18n-scan.js');
+const DICT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'i18n', 'en.json'), 'utf8'));
+const built = EN.build();
+const onDisk = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
+const visible = html => html.replace(/<!--[\s\S]*?-->|<style[\s\S]*?<\/style>|<script(?! type="application\/ld\+json")[\s\S]*?<\/script>/g, '');
+test('英語版：index.html の文に全部訳がある', () => assert.deepStrictEqual(built.missing, []));
+test('英語版：en/index.html が作り直されている', () => assert.strictEqual(onDisk('en/index.html'), built.html));
+test('英語版：js/i18n-en.js が作り直されている', () => assert.strictEqual(onDisk('js/i18n-en.js'), built.js));
+test('英語版：en/manifest.webmanifest が作り直されていて、英語で英語版を開く', () => {
+  assert.strictEqual(onDisk('en/manifest.webmanifest'), built.manifest);
+  const m = JSON.parse(built.manifest);
+  assert.strictEqual(m.lang, 'en');
+  assert.ok(!EN.JA.test(m.name + m.short_name + m.description));
+  assert.ok(built.html.includes('<link rel="manifest" href="manifest.webmanifest">'));
+});
+test('英語版：en/index.html に日本語が残っていない（言語のリンクを除く）', () => {
+  const left = visible(built.html).replace('>日本語</a>', '></a>').split('\n').filter(l => EN.JA.test(l));
+  assert.deepStrictEqual(left, []);
+});
+const lits = scan();
+test('英語版：JS のテンプレート文字列に日本語を直接書かない', () => assert.deepStrictEqual(lits.templates.map(t => t.text), []));
+test('英語版：JS の日本語の文に全部訳がある', () => {
+  const miss = [...new Set(lits.strings.filter(s => EN.JA.test(s.text) && !(s.text in DICT)).map(s => s.text))];
+  assert.deepStrictEqual(miss, []);
+});
+test('英語版：使っていない訳が無い', () => {
+  const used = new Set([...built.used, ...lits.strings.map(s => s.text)]);
+  assert.deepStrictEqual(Object.keys(DICT).filter(k => !used.has(k)), []);
+});
+test('英語版：訳に日本語が混ざらず、{0} などの差し込みが原文と同じ', () => {
+  for (const [k, v] of Object.entries(DICT)) {
+    assert.ok(!EN.JA.test(v), `日本語が残る：${v}`);
+    const ph = s => (s.match(/\{\d+\}/g) || []).sort().join();
+    assert.strictEqual(ph(v), ph(k), `差し込みが違う：${k}`);
+  }
+});
+test('英語版：t() が訳と差し込みを返す', () => {
+  global.I18N_EN = DICT;
+  global.document = { documentElement: { lang: 'en' } };
+  delete require.cache[require.resolve('../js/i18n.js')];
+  require('../js/i18n.js');
+  assert.strictEqual(global.I18N.t('力{0} N（{1} gf）', '0.1', '10.20'), 'Force 0.1 N (10.20 gf)');
+  assert.strictEqual(global.I18N.t('PEEK'), 'PEEK');
+  global.document.documentElement.lang = 'ja';
+  delete require.cache[require.resolve('../js/i18n.js')];
+  require('../js/i18n.js');
+  assert.strictEqual(global.I18N.t('力{0} N（{1} gf）', '0.1', '10.20'), '力0.1 N（10.20 gf）');
+  delete global.document; delete global.I18N; delete global.I18N_EN;
+});
+
+
 const total = passed + fails.length;
 console.log(`${passed}/${total} 合格（独立した実装との照合 ${expected.length} 組 × 2、最大の相対差 ${maxRel.toExponential(2)}）`);
 if (fails.length) { fails.forEach(f => console.log('✕ ' + f)); process.exit(1); }

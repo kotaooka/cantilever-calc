@@ -3,46 +3,47 @@ from PIL import Image, ImageDraw, ImageFont
 
 # ---- ツールごとに変えるところ ----
 OUT = "og.png"
-NAME = ["熱膨張計算機"]
-SUBTITLE = ["測定値を20℃のときの寸法に換算し、", "温度による寸法変化を求める"]
-CHIPS = [["JIS B 0680", "線膨張係数"], ["20℃換算 / 寸法変化", "ずれの幅"]]
+NAME = ["片持ち梁", "たわみ計算機"]
+SUBTITLE = ["樹脂のそり量と押し付け力を", "相互に換算する"]
+CHIPS = [["P = 3EIδ / L³", "曲げ弾性率"], ["ばらつきの範囲", "曲げ応力"]]
 FIG_W = 420
 EN = "--en" in __import__("sys").argv
 if EN:
     __import__("sys").argv.remove("--en")
     OUT = "og-en.png"
-    NAME = ["Thermal", "Expansion", "Calculator"]
-    SUBTITLE = ["Convert measured lengths to 20 °C", "and compute dimension change"]
-    CHIPS = [["ISO 1", "CTE"], ["20 °C conversion", "Error range"]]
+    NAME = ["Cantilever", "Deflection", "Calculator"]
+    SUBTITLE = ["Convert between plastic warp", "and pressing force"]
+    CHIPS = [["P = 3EIδ / L³", "Flexural modulus"], ["Variation range", "Stress"]]
 
 
 def figure(d, font):
-    # 温度と寸法の変化の図：右上がりの線とずれの幅の帯、20℃の線と部品の温度の点
-    x0, x1, y0, y1 = 40, FIG_W - 10, 30, 330
-    T0, T1 = -20, 80
-    X = lambda T: x0 + (T - T0) / (T1 - T0) * (x1 - x0)
-    Y = lambda v: (y0 + y1) / 2 - v * 1.25
-    for T in range(T0, T1 + 1, 20):
-        d.line([(X(T) * K, y0 * K), (X(T) * K, y1 * K)], fill=(255, 255, 255, 40), width=2 * K)
-    for v in (-100, 0, 100):
-        d.line([(x0 * K, Y(v) * K), (x1 * K, Y(v) * K)], fill=(255, 255, 255, 70 if v == 0 else 40), width=2 * K)
-    f = lambda T: 2.0 * (T - 20)
-    h = lambda T: abs(f(T)) * 0.08 + 6
-    up = [(X(T) * K, Y(f(T) + h(T)) * K) for T in range(T0, T1 + 1, 2)]
-    dn = [(X(T) * K, Y(f(T) - h(T)) * K) for T in range(T1, T0 - 1, -2)]
-    d.polygon(up + dn, fill=(255, 255, 255, 46))
-    d.line([(X(T0) * K, Y(f(T0)) * K), (X(T1) * K, Y(f(T1)) * K)], fill=(255, 255, 255), width=5 * K)
-    yy = y0
-    while yy < y1:
-        d.line([(X(20) * K, yy * K), (X(20) * K, min(yy + 6, y1) * K)], fill=SOFT, width=2 * K)
-        yy += 11
-    Tm = 45
-    r = 9
-    d.ellipse([(X(Tm) - r) * K, (Y(f(Tm)) - r) * K, (X(Tm) + r) * K, (Y(f(Tm)) + r) * K], fill=(243, 176, 76))
-    lf = font("Regular", 20)
-    d.text(((X(20) + 8) * K, (y0 + 2) * K), "20 °C" if EN else "20℃", font=lf, fill=SOFT)
-    d.text(((X(Tm) + 14) * K, (Y(f(Tm)) + 10) * K), "+50 μm", font=lf, fill=(255, 255, 255))
-    d.text(((x0 + x1) / 2 * K, (y1 + 26) * K), "Temperature" if EN else "温度", font=lf, fill=SOFT, anchor="mm")
+    # 横から見た片持ち梁：左の壁、反った板、先端を押す矢印、下のブロック
+    x0, xe, yb, amp = 60, FIG_W, 250, 110
+    d.rectangle([(x0 - 44) * K, (yb - 90) * K, x0 * K, (yb + 90) * K], fill=(255, 255, 255, 60))
+    for i in range(7):
+        y = yb - 80 + i * 26
+        d.line([((x0 - 44) * K, (y + 20) * K), ((x0 - 24) * K, y * K)], fill=SOFT, width=2 * K)
+    yy = x0
+    while yy < xe:
+        d.line([(yy * K, yb * K), (min(yy + 10, xe) * K, yb * K)], fill=(255, 255, 255, 110), width=2 * K)
+        yy += 18
+    d.rounded_rectangle([(xe - 50) * K, (yb + 12) * K, (xe + 50) * K, (yb + 72) * K], radius=6 * K, fill=(255, 255, 255, 50), outline=(255, 255, 255, 120), width=2 * K)
+    pts = []
+    for i in range(41):
+        u = i / 40
+        pts.append(((x0 + (xe - x0) * u) * K, (yb - amp * u * u * (3 - u) / 2) * K))
+    d.line(pts, fill=(243, 176, 76), width=12 * K, joint="curve")
+    ty = yb - amp
+    d.line([(xe * K, (ty - 110) * K), (xe * K, (ty - 20) * K)], fill=(255, 255, 255), width=6 * K)
+    d.polygon([((xe - 14) * K, (ty - 34) * K), ((xe + 14) * K, (ty - 34) * K), (xe * K, (ty - 12) * K)], fill=(255, 255, 255))
+    lf = font("Regular", 22)
+    d.text(((xe - 16) * K, (ty - 100) * K), "P", font=lf, fill=(255, 255, 255), anchor="ra")
+    dx = xe + 70
+    d.line([(dx * K, ty * K), (dx * K, yb * K)], fill=SOFT, width=2 * K)
+    for y in (ty, yb):
+        d.line([((dx - 8) * K, y * K), ((dx + 8) * K, y * K)], fill=SOFT, width=2 * K)
+    d.text(((dx + 12) * K, ((ty + yb) / 2 - 12) * K), "δ", font=lf, fill=(255, 255, 255))
+    d.text(((x0 + xe) / 2 * K, (yb + 40) * K), "L", font=lf, fill=SOFT, anchor="mm")
 
 
 # ---- ここから下は QC Workbench の og 画像で共通（qc-workbench-new-tool の references/images.md） ----

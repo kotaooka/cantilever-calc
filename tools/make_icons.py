@@ -34,20 +34,21 @@ def draw(size, maskable=False):
         for x, y in ((x0, y0), (x1, y1)):
             circle(x, y, w / 2, fill)
 
-    d.rounded_rectangle(box(103, 83, 169, 330), radius=33 * u, fill=WHITE)
-    circle(136, 340, 55, WHITE)
-    d.rounded_rectangle(box(121, 101, 151, 330), radius=15 * u, fill=BG)
-    circle(136, 340, 37, BG)
-    circle(136, 340, 26, WHITE)
-    seg(136, 200, 136, 330, 20, WHITE)
-
-    d.rounded_rectangle(box(206, 140, 386, 224), radius=14 * u, fill=SOFT)
-    d.rounded_rectangle(box(226, 160, 366, 204), radius=2 * u, fill=BG)
-    d.rounded_rectangle(box(206, 288, 442, 372), radius=14 * u, fill=WHITE)
-    d.rounded_rectangle(box(226, 308, 422, 352), radius=2 * u, fill=BG)
-    seg(376, 238, 376, 274, 14, WHITE)
-    seg(432, 238, 432, 274, 14, WHITE)
-    seg(386, 256, 422, 256, 14, WHITE)
+    d.rounded_rectangle(box(88, 196, 128, 386), radius=6 * u, fill=WHITE)
+    for x in range(128, 404, 28):
+        d.line([P(x, 300), P(min(x + 14, 404), 300)], fill=SOFT, width=round(10 * u))
+    d.rounded_rectangle(box(360, 326, 440, 386), radius=6 * u, fill=SOFT)
+    pts = []
+    for i in range(41):
+        t = i / 40
+        x = (1 - t) ** 3 * 128 + 3 * (1 - t) ** 2 * t * 230 + 3 * (1 - t) * t * t * 330 + t ** 3 * 400
+        y = (1 - t) ** 3 * 300 + 3 * (1 - t) ** 2 * t * 300 + 3 * (1 - t) * t * t * 290 + t ** 3 * 236
+        pts.append((x, y))
+    for a, b in zip(pts, pts[1:]):
+        seg(a[0], a[1], b[0], b[1], 26, WHITE)
+    seg(400, 96, 400, 190, 20, WHITE)
+    seg(372, 164, 400, 194, 20, WHITE)
+    seg(428, 164, 400, 194, 20, WHITE)
     return im.resize((size, size), Image.LANCZOS)
 
 
