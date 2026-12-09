@@ -121,14 +121,16 @@ PPS and conditioned PA66 are not listed because an unfilled flexural modulus cou
 
 ## Verification
 
-`node tests/test.js` checks the following (115 passed).
+`node tests/test.js` checks the following (118 passed).
 
 - **Comparison with an independent implementation**: a separate implementation in Python `decimal` (50 digits, `tests/make_expected.py`) is compared on every value for 30 cases of modulus, dimensions, warp, force and variation × 2 calculations (force from warp, warp from force). The largest relative difference is 4.4×10⁻¹⁵.
 - **Hand calculation**: with E = 2350 MPa, b = 10 mm, h = 1 mm, L = 30 mm and δ = 0.5 mm, I = 10/12 mm⁴, P = 3 × 2350 × (10/12) × 0.5 ÷ 30³ = 0.10880 N, M = 3.2639 N·mm and σ = 1.9583 MPa.
 - **Properties**: converting warp to force and back returns the original value, zero variation gives a range equal to the nominal value, strain does not depend on the modulus, and gf and N convert correctly.
 - **Invalid input**: empty, text, commas, zero or negative dimensions and modulus, values above the limits, warp equal to or larger than the length, thickness variation equal to or larger than the thickness, and modulus variation of 100 % or more show the reason on the field and are not calculated. When the computed warp is equal to or larger than the length, no results are shown.
-- **Materials list**: every material has a modulus, source title, URL, test standard and conditions, and no id is duplicated. The moduli were checked one by one against the sources, copied into the test and compared with the list.
+- **Materials list**: every material has a modulus, source title, URL, test standard and conditions, and no id is duplicated. All 18 moduli were read one by one in the makers' source documents (the PDF text, and for PEEK and PA6 the datasheet on the maker's site), copied into the test and compared with the list.
 - **English version**: every Japanese string on the page and in the scripts has a translation, the generated English page matches the Japanese page, no Japanese remains in the English version, and placeholders ({0} etc.) match the translations. The same inputs are also entered in the Japanese and English pages in a browser to check that the numbers match (`tools/check-en.js`).
+
+No numerical example of a uniform cantilever clamped at the root could be confirmed in the original text of a reliable source (textbook or maker design guide). The formulas are checked by hand calculation and the independent implementation. To check by hand, use the hand-calculation example above.
 
 ## For developers
 
