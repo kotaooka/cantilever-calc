@@ -140,9 +140,10 @@
   "大きすぎて計算できない数値です。": "This number is too large to calculate.",
   "0より大きく1000000 MPaより小さい値を入れてください。": "Enter a value greater than 0 and less than 1000000 MPa.",
   "0より大きく100000 mmより小さい値を入れてください。": "Enter a value greater than 0 and less than 100000 mm.",
-  "0より大きく、支点からの距離より小さい値を入れてください。": "Enter a value greater than 0 and less than the length.",
-  "0より大きく1000000 Nより小さい値を入れてください。": "Enter a value greater than 0 and less than 1000000 N.",
   "0以上で、板厚より小さい値を入れてください。": "Enter a value of 0 or more and less than the thickness.",
   "0以上100より小さい値を入れてください。": "Enter a value of 0 or more and less than 100.",
-  "0以上で、支点からの距離より小さい値を入れてください。": "Enter a value of 0 or more and less than the length."
+  "0より大きく、距離Lより小さい値を入れてください。": "Enter a value greater than 0 and less than the length L.",
+  "0より大きく1000000 N（約101971621 gf）より小さい値を入れてください。": "Enter a value greater than 0 and less than 1000000 N (about 101971621 gf).",
+  "0以上で、距離Lより小さい値を入れてください。": "Enter a value of 0 or more and less than the length L.",
+  "ばらつきの範囲の端では、そり量が最短の距離（L − 距離のばらつき）以上になり、片持ち梁の式では扱えません。範囲は目安にならないので、力とばらつきを見直してください。": "At the edge of the variation range, the warp reaches or exceeds the shortest length (L minus the length variation), which the cantilever formula cannot handle. The range is not a usable guide, so review the force and the variations."
 }

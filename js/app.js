@@ -45,9 +45,9 @@
     const dp = Math.max(0, Math.min(12, n - 1 - Math.floor(Math.log10(Math.abs(v)))));
     return fix(v, dp);
   };
-  const num = v => String(Math.round(v * 1e6) / 1e6);
-  const N4 = v => sig(v, 4), N3 = v => sig(v, 3);
-  const gf = v => fix(v / C.GF, 2);
+  const num = v => String(Number(v.toPrecision(12)));
+  const N4 = v => sig(v, 4);
+  const gf = v => { const g = v / C.GF; return g === 0 || Math.abs(g) >= 0.01 ? fix(g, 2) : sig(g, 3); };
   const mm = v => fix(v, 3);
 
   let copyRows = [];
@@ -89,11 +89,11 @@
     if (!v.ok) { clearOut(t('印の付いた欄を直すと、計算の結果を出します。')); return; }
     const x = v.values;
     const r = inv ? C.inverse(x) : C.forward(x);
-    if (![r.k, r.P, r.d, r.lo, r.hi, r.sigma].every(Number.isFinite) || r.k <= 0 || r.kMin <= 0) {
+    if (![r.k, r.kMin, r.kMax, r.P, r.d, r.lo, r.hi, r.sigma].every(Number.isFinite) || r.k <= 0 || r.kMin <= 0) {
       clearOut(t('値が大きすぎるか小さすぎて計算できません。寸法と弾性率を確かめてください。'));
       return;
     }
-    const nt = C.notes(x, r);
+    const nt = C.notes(x, r, st.mode);
     if (nt.includes('tooLarge')) {
       clearOut(t('求めたそり量が距離L以上になり、片持ち梁の式では扱えません。力が大きすぎないか、寸法と弾性率を確かめてください。'));
       return;
@@ -108,8 +108,8 @@
     } else {
       $('k1').textContent = N4(r.P);
       $('k1s').textContent = t('{0} gf', gf(r.P));
-      $('k2').textContent = t('{0}〜{1}', N3(r.lo), N3(r.hi));
-      $('k2s').textContent = t('{0}〜{1} gf', fix(r.lo / C.GF, 1), fix(r.hi / C.GF, 1));
+      $('k2').textContent = t('{0}〜{1}', N4(r.lo), N4(r.hi));
+      $('k2s').textContent = t('{0}〜{1} gf', gf(r.lo), gf(r.hi));
     }
     $('k3').textContent = fix(r.sigma, 2);
     $('k3s').textContent = t('ひずみ{0}%', fix(r.eps * 100, 3));
@@ -131,25 +131,26 @@
     $('res').innerHTML = rows.map(o => `<tr><th>${esc(o.name)}<small>${esc(o.sub)}</small></th><td>${esc(o.val)}<span class="u">${esc(o.unit)}</span></td></tr>`).join('');
 
     const notes = [['info', t('力は板厚の3乗と距離の3乗で変わります（板厚が5%ずれると力は約15%変わります）。樹脂は押し続けると力が下がり（応力緩和）、温度と吸水でも弾性率が変わるので、押す時間と温度をそろえて測ってください。')]];
+    if (nt.includes('rangeOver')) notes.push(['warn', t('ばらつきの範囲の端では、そり量が最短の距離（L − 距離のばらつき）以上になり、片持ち梁の式では扱えません。範囲は目安にならないので、力とばらつきを見直してください。')]);
     if (nt.includes('large')) notes.push(['warn', t('そり量が距離の10%を超えています。式は小さなたわみを前提にしているので、結果は目安として見てください。')]);
     if (nt.includes('short')) notes.push(['warn', t('距離が板厚の10倍より短い梁です。せん断による変形と根元の固定のゆるみが効き、実際の力は計算より小さくなりやすいので、結果は目安として見てください。')]);
     if (/gf30/.test(st.mat)) notes.push(['info', t('ガラス繊維入りの値は、試験片の長さの向き（おおむね流れ方向）の値です。直角の向きはこれより低くなります。')]);
-    if (/^pa6/.test(st.mat)) notes.push(['info', t('ナイロンは吸水で弾性率が大きく下がります。使う状態に近い方（絶乾か吸湿）を選んでください。')]);
+    if (/^pa6-/.test(st.mat)) notes.push(['info', t('ナイロンは吸水で弾性率が大きく下がります。使う状態に近い方（絶乾か吸湿）を選んでください。')]);
     $('notes').innerHTML = notes.map(([k, m]) => `<div class="msg ${k}">${esc(m)}</div>`).join('');
 
     side(x, r);
     plot(x, r);
-    const tb = C.table(x, r.d);
+    const tb = C.table(x, r.d).filter(o => o.d < x.L);
     $('tbl').innerHTML = `<tr><th>${esc(t('そり量（mm）'))}</th><th>${esc(t('力（N）'))}</th><th>${esc(t('力（gf）'))}</th><th>${esc(t('範囲（N）'))}</th></tr>`
-      + tb.map(o => `<tr${o.hit ? ' class="hit"' : ''}><td>${mm(o.d)}</td><td>${N4(o.P)}</td><td>${gf(o.P)}</td><td>${esc(t('{0}〜{1}', N3(o.lo), N3(o.hi)))}</td></tr>`).join('');
+      + tb.map(o => `<tr${o.hit ? ' class="hit"' : ''}><td>${mm(o.d)}</td><td>${N4(o.P)}</td><td>${gf(o.P)}</td><td>${esc(t('{0}〜{1}', N4(o.lo), N4(o.hi)))}</td></tr>`).join('');
 
     const m = byId(st.mat);
     copyRows = [[t('項目'), t('値'), t('単位')], [t('求めるもの'), inv ? t('力からそり量') : t('そり量から力'), ''], [t('材料'), m ? t(m.name) : t('任意の値'), ''],
       [t('曲げ弾性率'), num(x.E), 'MPa'], [t('板厚'), num(x.h), 'mm'], [t('幅'), num(x.b), 'mm'], [t('距離'), num(x.L), 'mm']];
     if (inv) copyRows.push([t('押し付け力'), num(x.P), 'N']); else copyRows.push([t('そり量'), num(x.d), 'mm']);
     copyRows.push([t('板厚のばらつき'), num(x.th), '±mm'], [t('弾性率のばらつき'), num(x.pe), '±%'], [t('距離のばらつき'), num(x.tl), '±mm']);
-    if (inv) copyRows.push([t('そり量'), mm(r.d), 'mm'], [t('そり量の範囲'), t('{0}〜{1}', mm(r.lo), mm(r.hi)), 'mm']);
-    else copyRows.push([t('押し付けに要る力'), N4(r.P), 'N'], [t('押し付けに要る力'), gf(r.P), 'gf'], [t('力の範囲'), t('{0}〜{1}', N3(r.lo), N3(r.hi)), 'N']);
+    if (inv) copyRows.push([t('そり量の範囲'), t('{0}〜{1}', mm(r.lo), mm(r.hi)), 'mm']);
+    else copyRows.push([t('押し付けに要る力'), gf(r.P), 'gf'], [t('力の範囲'), t('{0}〜{1}', N4(r.lo), N4(r.hi)), 'N']);
     rows.forEach(o => copyRows.push([o.name, o.val.replace(/−/g, '-'), o.unit]));
   }
 
@@ -185,7 +186,7 @@
 
   function plot(x, r) {
     const W = 640, H = 270, ml = 64, mr = 18, mt = 16, mb = 40;
-    const dm = r.d * 2;
+    const dm = Math.max(r.d * 2, st.mode === 'inverse' ? r.hi * 1.05 : 0);
     let pm = r.kMax * dm;
     pm *= 1.06;
     const X = d => ml + d / dm * (W - ml - mr), Y = p => mt + (pm - p) / pm * (H - mt - mb);
@@ -230,7 +231,13 @@
     if (!m) $('E').focus();
   });
   document.querySelectorAll('#mode button').forEach(b => b.addEventListener('click', () => { st.mode = b.dataset.m; save(); render(); }));
-  document.querySelectorAll('#unit button').forEach(b => b.addEventListener('click', () => { st.unit = b.dataset.u; save(); render(); }));
+  document.querySelectorAll('#unit button').forEach(b => b.addEventListener('click', () => {
+    const u = b.dataset.u;
+    if (u === st.unit) return;
+    const p = C.parseNum(String(st.P ?? '').trim());
+    if (Number.isFinite(p) && p > 0) { st.P = String(Number((u === 'gf' ? p / C.GF : p * C.GF).toPrecision(6))); $('P').value = st.P; }
+    st.unit = u; save(); render();
+  }));
   $('example').addEventListener('click', () => { st = example(); save(); fill(); render(); toast(t('例の値を入れました')); });
   $('reset').addEventListener('click', () => { st = blank(); save(); fill(); render(); toast(t('入力を消しました')); });
   $('copy').addEventListener('click', () => {

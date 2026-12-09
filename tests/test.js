@@ -52,7 +52,7 @@ test('ばらつきが 0 なら範囲は公称値と同じ', () => {
 test('ひずみは弾性率によらず 3hδ/(2L²)', () => {
   [850, 2350, 8800].forEach(E => near(C.forward({ E, b: 10, h: 1, L: 30, d: 0.5, th: 0, pe: 0, tl: 0 }).eps, 3 * 1 * 0.5 / (2 * 900), `eps E=${E}`));
 });
-test('1 gf = 0.00980665 N（JIS Z 8203 の標準重力加速度）', () => {
+test('1 gf = 0.00980665 N（標準重力加速度 の標準重力加速度）', () => {
   near(C.forward({ E: 2350, b: 10, h: 1, L: 30, d: 0.5, th: 0, pe: 0, tl: 0 }).Pgf, 0.10879629629629630 / 0.00980665, 'gf');
 });
 
@@ -106,6 +106,21 @@ test('注意：δ/L が 0.1 を超えると大きなたわみ、L/h が 10 未�
   assert.deepStrictEqual(C.notes({ L: 30, h: 1 }, { d: 3 }), []);
   assert.deepStrictEqual(C.notes({ L: 30, h: 1 }, { d: 3.01 }), ['large']);
   assert.deepStrictEqual(C.notes({ L: 9.9, h: 1 }, { d: 0.1 }), ['short']);
+});
+test('注意：ばらつきの範囲の端でそり量が最短の距離以上になる', () => {
+  assert.ok(C.notes({ L: 30, h: 1, tl: 0 }, { d: 27.7, lo: 20.7, hi: 37.7 }, 'inverse').includes('rangeOver'));
+  assert.ok(!C.notes({ L: 30, h: 1, tl: 0 }, { d: 2, lo: 1.5, hi: 2.5 }, 'inverse').includes('rangeOver'));
+  assert.ok(C.notes({ L: 30, h: 1, tl: 29.9 }, { d: 0.5, lo: 1, hi: 2 }, 'forward').includes('rangeOver'));
+  assert.ok(!C.notes({ L: 30, h: 1, tl: 0.5 }, { d: 0.5, lo: 1, hi: 2 }, 'forward').includes('rangeOver'));
+});
+test('入力の理由の文に「支点」を使わず、力の上限は gf でも分かる', () => {
+  const v = C.validate(Object.assign({}, OK, { d: '30', tl: '30' }), 'forward');
+  assert.ok(!/支点/.test(v.errors.d) && !/支点/.test(v.errors.tl));
+  const g = C.validate(Object.assign({}, OK, { P: '200000000', unit: 'gf' }), 'inverse');
+  assert.ok(/gf/.test(g.errors.P));
+});
+test('距離がちょうど板厚の10倍なら短い梁の注意を出さない', () => {
+  assert.ok(!C.notes({ L: 2.3, h: 0.23 }, { d: 0.1 }).includes('short'));
 });
 test('対応表はそり量の 0.2・0.5・1・1.5・2 倍', () => {
   const v = C.validate(OK, 'forward').values;

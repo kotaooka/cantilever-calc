@@ -69,11 +69,11 @@
     huge: '大きすぎて計算できない数値です。',
     E: '0より大きく1000000 MPaより小さい値を入れてください。',
     len: '0より大きく100000 mmより小さい値を入れてください。',
-    d: '0より大きく、支点からの距離より小さい値を入れてください。',
-    P: '0より大きく1000000 Nより小さい値を入れてください。',
+    d: '0より大きく、距離Lより小さい値を入れてください。',
+    P: '0より大きく1000000 N（約101971621 gf）より小さい値を入れてください。',
     th: '0以上で、板厚より小さい値を入れてください。',
     pe: '0以上100より小さい値を入れてください。',
-    tl: '0以上で、支点からの距離より小さい値を入れてください。',
+    tl: '0以上で、距離Lより小さい値を入れてください。',
   };
 
   function validate(raw, mode) {
@@ -108,11 +108,12 @@
     return { ok: Object.keys(errors).length === 0, errors, values };
   }
 
-  function notes(v, r) {
+  function notes(v, r, mode) {
     const out = [];
     if (r.d >= v.L) return ['tooLarge'];
+    if ((mode === 'inverse' ? r.hi : r.d) >= v.L - (v.tl || 0)) out.push('rangeOver');
     if (r.d / v.L > 0.1) out.push('large');
-    if (v.L / v.h < 10) out.push('short');
+    if (v.L < 10 * v.h * (1 - 1e-12)) out.push('short');
     return out;
   }
 
