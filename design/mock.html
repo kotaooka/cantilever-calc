@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>デザイン案：片持ち梁たわみ計算機</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<script>const q=new URLSearchParams(location.search).get("theme"); if(q) document.documentElement.dataset.theme=q;</script>
+<style>
+:root {
+  --bg: #eef1f4; --surface: #ffffff; --ink: #15212c; --ink2: #475563; --muted: #74818e;
+  --line: #d5dce3; --grid: #e4e9ee; --accent: #1d5c96; --accent-ink: #ffffff; --accent-weak: #e1ebf5;
+  --ok: #17703a; --ok-weak: #e2f2e7; --warn: #8a5300; --warn-weak: #f8ecd9; --ng: #ad2a22; --ng-weak: #f8e4e2;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #8c5bd6;
+  --f-ui: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "Consolas", monospace;
+  --r: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161b; --surface: #19212a; --ink: #e6ecf2; --ink2: #a9b5c1; --muted: #7d8996;
+    --line: #2b3641; --grid: #253039; --accent: #6ba6df; --accent-ink: #0d1620; --accent-weak: #1c2f43;
+    --ok: #57c483; --ok-weak: #163222; --warn: #e3a84e; --warn-weak: #36280f; --ng: #f07a70; --ng-weak: #3a1c1a;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #a07ae0; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161b; --surface: #19212a; --ink: #e6ecf2; --ink2: #a9b5c1; --muted: #7d8996;
+  --line: #2b3641; --grid: #253039; --accent: #6ba6df; --accent-ink: #0d1620; --accent-weak: #1c2f43;
+  --ok: #57c483; --ok-weak: #163222; --warn: #e3a84e; --warn-weak: #36280f; --ng: #f07a70; --ng-weak: #3a1c1a;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #a07ae0; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-size: 15px; line-height: 1.6; text-autospace: normal; }
+header.top { background: var(--bg); border-bottom: 1px solid var(--line); }
+.top-in { max-width: 1120px; margin: 0 auto; padding: 12px 16px; }
+.brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.brand h1 { font-size: 1.15rem; margin: 0; letter-spacing: .02em; }
+.brand .std { font-size: .78rem; color: var(--muted); }
+.brand .home { font-size: .78rem; color: var(--muted); text-decoration: none; margin-right: -6px; }
+.brand .crumb { font-size: .78rem; color: var(--muted); margin-right: -6px; }
+.brand .right { margin-left: auto; display: flex; gap: 10px; align-items: baseline; }
+.brand .lang { font-size: .78rem; color: var(--muted); }
+.lead { margin: 0; color: var(--ink2); font-size: .88rem; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 16px 16px 40px; display: flex; flex-direction: column; gap: 16px; }
+.panel { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .panel { grid-template-columns: minmax(0, 1fr); } }
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.box h2 { font-size: .95rem; margin: 0; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.field label { font-size: .8rem; color: var(--ink2); }
+.field label b { font-family: var(--f-num); color: var(--ink); font-weight: 500; }
+input[type="text"], select { width: 100%; font: 500 .95rem var(--f-num); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; }
+select { font-family: var(--f-ui); font-weight: 400; }
+.inu { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { font: inherit; font-size: .85rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; background: var(--bg); color: var(--ink2); font: inherit; font-size: .85rem; padding: 6px 12px; cursor: pointer; }
+.seg.full { display: grid; grid-template-columns: 1fr 1fr; }
+.seg.full button { padding: 7px 8px; line-height: 1.35; }
+.seg.sm button { padding: 4px 9px; font-size: .78rem; font-family: var(--f-num); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.msg { border-radius: 6px; padding: 8px 10px; font-size: .88rem; }
+.msg.info { background: var(--accent-weak); color: var(--ink); }
+.figure { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); overflow: hidden; }
+.figure svg { display: block; width: 100%; height: auto; }
+table.res { border-collapse: collapse; width: 100%; font-size: .9rem; }
+table.res th { text-align: left; font-weight: 400; color: var(--ink2); padding: 5px 8px 5px 0; }
+table.res th small { display: block; color: var(--muted); font-size: .74rem; }
+table.res td { font-family: var(--f-num); font-variant-numeric: tabular-nums; padding: 5px 0; text-align: right; white-space: nowrap; }
+table.res td .u { color: var(--muted); font-size: .8rem; margin-left: 3px; }
+table.res tr + tr { border-top: 1px solid var(--grid); }
+table.tbl { border-collapse: collapse; width: 100%; font-size: .85rem; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+table.tbl th { font-family: var(--f-ui); font-weight: 400; color: var(--ink2); font-size: .78rem; text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+table.tbl td { text-align: right; padding: 4px 8px; }
+table.tbl tr.hit td { background: var(--accent-weak); }
+table.tbl tr + tr td { border-top: 1px solid var(--grid); }
+.legend { display: flex; gap: 14px; font-size: .78rem; color: var(--ink2); flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 3px; margin-right: 5px; vertical-align: 3px; background: var(--c); }
+.legend span.band::before { height: 9px; vertical-align: 0; }
+footer { font-size: .78rem; color: var(--muted); }
+footer a { color: inherit; }
+.support a { color: inherit; white-space: nowrap; }
+.verdict { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1.1fr) minmax(0,1fr); gap: 12px 20px; align-items: end; }
+.kpi span { display: block; font-size: .75rem; color: var(--ink2); }
+.kpi b { font: 500 1.35rem var(--f-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kpi.main b { font-size: 1.7rem; color: var(--accent); }
+.kpi small { font-size: .78rem; color: var(--muted); margin-left: 3px; }
+.kpi em { display: block; font-style: normal; font: 500 .85rem var(--f-num); color: var(--ink2); }
+@media (max-width: 760px) { .verdict { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .kpi.main { grid-column: 1 / -1; } .kpi b { font-size: 1.1rem; } .kpi.main b { font-size: 1.45rem; } }
+.mat { display: grid; grid-template-columns: minmax(0,1fr) 110px; gap: 10px 12px; }
+.src { font-size: .74rem; color: var(--muted); margin: 0; }
+.unit { font-size: .75rem; color: var(--muted); }
+</style></head><body>
+<header class="top"><div class="top-in"><div class="brand">
+<a class="home" href="#">QC Workbench</a><span class="crumb" aria-hidden="true">›</span><h1>片持ち梁たわみ計算機</h1><span class="std">P = 3EIδ / L³</span>
+<span class="right"><a class="lang" href="#">English</a><button class="btn" type="button">表示：自動</button></span></div></div></header>
+<main class="wrap">
+<p class="lead">樹脂の板を片持ち梁とみなし、そりを押し付けて平らにするのに要る力と、そり量を相互に換算します。厚さ・弾性率・長さのばらつきで力がどれだけ変わるかも出します。</p>
+
+<section class="box" aria-label="結果">
+  <div class="verdict">
+    <div class="kpi main"><span id="k1l">押し付けに要る力</span><b id="k1">0.1088</b><small>N</small><em>11.09 gf</em></div>
+    <div class="kpi"><span>ばらつきの範囲</span><b>0.080〜0.146</b><small>N</small><em>8.1〜14.9 gf</em></div>
+    <div class="kpi"><span>根元の曲げ応力 / ひずみ</span><b>1.96</b><small>MPa</small><em>0.083 %</em></div>
+  </div>
+</section>
+
+<div class="panel">
+<div class="col">
+  <section class="box">
+    <h2>求めるもの</h2>
+    <div class="seg full" role="group" id="mode"><button type="button" aria-pressed="true" data-m="P">そり量から力</button><button type="button" aria-pressed="false" data-m="d">力からそり量</button></div>
+  </section>
+  <section class="box">
+    <h2>材料</h2>
+    <div class="mat">
+      <div class="field"><label for="m">材料</label><select id="m"><option>PC（ユーピロン S-3000）</option><option>ABS</option><option>PP</option><option>POM</option><option>任意の値</option></select></div>
+      <div class="field"><label for="E">曲げ弾性率 <span class="unit">MPa</span></label><input id="E" type="text" value="2350"></div>
+    </div>
+    <p class="src">出典：（材料ごとに資料名・試験規格・温度を出します）</p>
+  </section>
+  <section class="box">
+    <h2>寸法</h2>
+    <div class="fields three">
+      <div class="field"><label for="h">板厚 <b>h</b> <span class="unit">mm</span></label><input id="h" type="text" value="1.0"></div>
+      <div class="field"><label for="b">幅 <b>b</b> <span class="unit">mm</span></label><input id="b" type="text" value="10"></div>
+      <div class="field"><label for="L">支点からの距離 <b>L</b> <span class="unit">mm</span></label><input id="L" type="text" value="30"></div>
+    </div>
+    <div class="field" id="df"><label for="d">そり量 <b>δ</b> <span class="unit">mm</span></label><input id="d" type="text" value="0.5"></div>
+    <div class="field" id="pf" hidden><label for="p">押し付け力 <b>P</b></label><div class="inu"><input id="p" type="text" value="0.1088"><div class="seg sm"><button aria-pressed="true">N</button><button aria-pressed="false">gf</button></div></div></div>
+  </section>
+  <section class="box">
+    <h2>ばらつき</h2>
+    <div class="fields three">
+      <div class="field"><label>板厚 <span class="unit">±mm</span></label><input type="text" value="0.05"></div>
+      <div class="field"><label>弾性率 <span class="unit">±%</span></label><input type="text" value="10"></div>
+      <div class="field"><label>距離 <span class="unit">±mm</span></label><input type="text" value="0.5"></div>
+    </div>
+    <div class="row"><button class="btn" type="button">例を入れる</button><button class="btn" type="button">入力を消す</button><button class="btn" type="button">結果をコピー</button></div>
+  </section>
+</div>
+<div class="col">
+  <section class="box">
+    <h2>横から見た図</h2>
+    <div class="figure" id="side"></div>
+  </section>
+  <section class="box">
+    <h2>そり量と力</h2>
+    <div class="figure" id="plot"></div>
+    <div class="legend"><span style="--c:var(--accent)">公称値</span><span class="band" style="--c:var(--accent-weak)">ばらつきの範囲</span><span style="--c:var(--s2)">入力の点</span></div>
+    <table class="tbl">
+      <tr><th>そり量 mm</th><th>力 N</th><th>力 gf</th><th>範囲 N</th></tr>
+      <tr><td>0.10</td><td>0.0218</td><td>2.22</td><td>0.016〜0.029</td></tr>
+      <tr><td>0.25</td><td>0.0544</td><td>5.55</td><td>0.040〜0.073</td></tr>
+      <tr class="hit"><td>0.50</td><td>0.1088</td><td>11.09</td><td>0.080〜0.146</td></tr>
+      <tr><td>0.75</td><td>0.1632</td><td>16.64</td><td>0.120〜0.219</td></tr>
+      <tr><td>1.00</td><td>0.2176</td><td>22.19</td><td>0.160〜0.291</td></tr>
+    </table>
+  </section>
+  <section class="box">
+    <h2>計算の内訳</h2>
+    <table class="res">
+      <tr><th>断面二次モーメント<small>I = b h³ / 12</small></th><td>0.8333<span class="u">mm⁴</span></td></tr>
+      <tr><th>ばね定数<small>k = 3EI / L³</small></th><td>0.2176<span class="u">N/mm</span></td></tr>
+      <tr><th>押し付けに要る力<small>P = k δ</small></th><td>0.1088<span class="u">N</span></td></tr>
+      <tr><th>根元の曲げモーメント<small>M = P L</small></th><td>3.264<span class="u">N·mm</span></td></tr>
+      <tr><th>根元の曲げ応力<small>σ = 6 P L / (b h²)</small></th><td>1.96<span class="u">MPa</span></td></tr>
+      <tr><th>根元のひずみ<small>ε = σ / E</small></th><td>0.083<span class="u">%</span></td></tr>
+    </table>
+    <div class="msg info">力は板厚の3乗、距離の3乗に比例します。板厚が5%ずれると力は約15%変わります。樹脂は押し続けると力が下がる（応力緩和）ので、押す時間と温度をそろえて測ってください。</div>
+  </section>
+</div>
+</div>
+<footer><a href="#">GitHub</a> ・ MIT License<span class="support"> ・ <a href="#"><span aria-hidden="true">☕</span> 開発を応援する（Buy Me a Coffee）</a></span></footer>
+</main>
+<script>
+const k=0.2176, lo=0.7343, hi=1.3393, d0=0.5;
+(function side(){
+  const W=640,H=200,x0=70,L=460,yb=130;
+  const sc=60;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="横から見た図">`;
+  s+=`<rect x="${x0-40}" y="${yb-40}" width="40" height="80" fill="var(--grid)" stroke="var(--line)"/>`;
+  for(let i=0;i<6;i++) s+=`<line x1="${x0-40}" y1="${yb-40+i*16}" x2="${x0-28}" y2="${yb-52+i*16}" stroke="var(--muted)"/>`;
+  s+=`<line x1="${x0}" y1="${yb}" x2="${x0+L}" y2="${yb}" stroke="var(--ink2)" stroke-dasharray="4 4"/>`;
+  let pts=[];for(let i=0;i<=40;i++){const t=i/40;pts.push(`${x0+L*t},${yb-d0*sc*t*t*(3-t)/2}`);}
+  s+=`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--s2)" stroke-width="7" stroke-linecap="round"/>`;
+  s+=`<rect x="${x0+L-30}" y="${yb+5}" width="60" height="44" fill="var(--grid)" stroke="var(--line)"/>`;
+  s+=`<text x="${x0+L}" y="${yb+31}" font-size="12" text-anchor="middle" fill="var(--ink2)">ブロック</text>`;
+  const ty=yb-d0*sc;
+  s+=`<line x1="${x0+L}" y1="${ty-70}" x2="${x0+L}" y2="${ty-10}" stroke="var(--accent)" stroke-width="2.5"/><polygon points="${x0+L-6},${ty-18} ${x0+L+6},${ty-18} ${x0+L},${ty-8}" fill="var(--accent)"/>`;
+  s+=`<text x="${x0+L-10}" y="${ty-52}" font-size="13" text-anchor="end" fill="var(--ink)" font-family="var(--f-num)">P = 0.1088 N</text>`;
+  s+=`<line x1="${x0+L+44}" y1="${ty}" x2="${x0+L+44}" y2="${yb}" stroke="var(--ink2)"/><line x1="${x0+L+38}" y1="${ty}" x2="${x0+L+50}" y2="${ty}" stroke="var(--ink2)"/><line x1="${x0+L+38}" y1="${yb}" x2="${x0+L+50}" y2="${yb}" stroke="var(--ink2)"/>`;
+  s+=`<text x="${x0+L+56}" y="${(ty+yb)/2+4}" font-size="13" fill="var(--ink)" font-family="var(--f-num)">δ 0.5</text>`;
+  s+=`<line x1="${x0}" y1="${yb+62}" x2="${x0+L}" y2="${yb+62}" stroke="var(--ink2)"/><text x="${x0+L/2}" y="${yb+56}" font-size="12" text-anchor="middle" fill="var(--ink2)" font-family="var(--f-num)">L 30</text>`;
+  s+=`<text x="${x0-20}" y="${yb+62}" font-size="12" text-anchor="middle" fill="var(--ink2)">固定</text>`;
+  s+=`<text x="${x0+L*0.4}" y="${yb-22}" font-size="12" text-anchor="middle" fill="var(--ink2)">反った板（縦は拡大）</text></svg>`;
+  document.getElementById('side').innerHTML=s;
+})();
+(function plot(){
+  const W=640,H=260,ml=56,mr=16,mt=14,mb=36,dm=1.0,pm=0.3;
+  const x=d=>ml+d/dm*(W-ml-mr), y=p=>mt+(pm-p)/pm*(H-mt-mb);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="そり量と力">`;
+  for(let d=0;d<=dm+1e-9;d+=0.2){s+=`<line x1="${x(d)}" x2="${x(d)}" y1="${mt}" y2="${H-mb}" stroke="var(--grid)"/><text x="${x(d)}" y="${H-mb+16}" font-size="11" text-anchor="middle" fill="var(--muted)" font-family="var(--f-num)">${d.toFixed(1)}</text>`;}
+  for(let p=0;p<=pm+1e-9;p+=0.1){s+=`<line x1="${ml}" x2="${W-mr}" y1="${y(p)}" y2="${y(p)}" stroke="var(--grid)"/><text x="${ml-6}" y="${y(p)+4}" font-size="11" text-anchor="end" fill="var(--muted)" font-family="var(--f-num)">${p.toFixed(1)}</text>`;}
+  s+=`<polygon points="${x(0)},${y(0)} ${x(dm)},${y(Math.min(pm,k*hi*dm))} ${x(dm)},${y(k*lo*dm)}" fill="var(--accent-weak)"/>`;
+  s+=`<line x1="${x(0)}" y1="${y(0)}" x2="${x(dm)}" y2="${y(k*dm)}" stroke="var(--accent)" stroke-width="2.5"/>`;
+  s+=`<line x1="${x(d0)}" x2="${x(d0)}" y1="${y(k*hi*d0)}" y2="${y(k*lo*d0)}" stroke="var(--s2)" stroke-width="1.5"/>`;
+  s+=`<circle cx="${x(d0)}" cy="${y(k*d0)}" r="5" fill="var(--s2)"/><text x="${x(d0)+10}" y="${y(k*d0)+18}" font-size="12" fill="var(--ink)" font-family="var(--f-num)">0.5 mm  0.1088 N</text>`;
+  s+=`<text x="${(W+ml)/2}" y="${H-4}" font-size="11" text-anchor="middle" fill="var(--ink2)">そり量（mm）</text><text x="14" y="${(H-mb)/2}" font-size="11" fill="var(--ink2)" transform="rotate(-90 14 ${(H-mb)/2})" text-anchor="middle">力（N）</text></svg>`;
+  document.getElementById('plot').innerHTML=s;
+})();
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#mode button').forEach(c=>c.setAttribute('aria-pressed',c===b));const f=b.dataset.m==='d';document.getElementById('df').hidden=f;document.getElementById('pf').hidden=!f;document.getElementById('k1l').textContent=f?'そり量':'押し付けに要る力';});
+</script>
+</body></html>
