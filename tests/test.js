@@ -115,6 +115,21 @@ test('対応表はそり量の 0.2・0.5・1・1.5・2 倍', () => {
   assert.strictEqual(rows[2].hit, true);
 });
 
+const M = require('../js/materials.js');
+const SOURCE_E = {
+  pc: 2340, abs: 2200, 'pp-homo': 1480, 'pp-block': 1000, pom: 2500, 'pa6-dry': 2850, 'pa6-cond': 900,
+  'pa66-dry': 2900, pbt: 2400, pmma: 3300, ps: 2900, hips: 1850, pcabs: 2300, mppe: 2200,
+  'pa66-gf30-dry': 8600, 'pa66-gf30-cond': 6500, 'pbt-gf30': 8800, peek: 3800,
+};
+test('材料の曲げ弾性率が出典の値と一致する', () => {
+  assert.deepStrictEqual(Object.keys(SOURCE_E).sort(), M.MATERIALS.map(m => m.id).sort());
+  M.MATERIALS.forEach(m => assert.strictEqual(m.E, SOURCE_E[m.id], m.id));
+});
+M.MATERIALS.forEach(m => test(`材料 ${m.id} に名前と出典がある`, () => {
+  assert.ok(m.name, '名前');
+  assert.ok(m.src && m.src.title && /^https:\/\//.test(m.src.url) && m.src.std && m.src.cond, '出典');
+}));
+
 const total = passed + fails.length;
 console.log(`${passed}/${total} 合格（独立した実装との照合 ${expected.length} 組 × 2、最大の相対差 ${maxRel.toExponential(2)}）`);
 if (fails.length) { fails.forEach(f => console.log('✕ ' + f)); process.exit(1); }

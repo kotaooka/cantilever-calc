@@ -56,7 +56,7 @@
 
 ## 材料の一覧
 - 曲げ弾性率（23℃）を、樹脂メーカーのデータシート・カタログから取り、資料名・銘柄・試験規格（ISO 178 など）・条件（絶乾・吸湿など）を `js/materials.js` に一緒に持つ。公式の資料で確かめられない材料は一覧に入れず、弾性率を直接入れてもらう
-- 初版に載せる 17 件（曲げ弾性率、MPa）：PC（SABIC Lexan 141R、2340、ASTM D790）、ABS（SABIC Cycolac MG47、2200、ISO 178）、PP ホモ（LyondellBasell Moplen HP500N、1480、ASTM D790）、PP ブロック（Moplen EP300M、1000）、POM（ジュラコン M90-44、2500）、PA6 絶乾・吸湿（Envalior Akulon K222-D、2850・900）、PA66 絶乾（BASF Ultramid A3K、2900）、PBT（Ultradur B4520、2400）、PMMA（デルペット 80N、3300）、PS（TotalEnergies Crystal 1540、2900）、HIPS（Impact 5240、1850）、PC/ABS（SABIC Cycoloy C1200HF、2300）、変性 PPE（SABIC Noryl 731S、2200）、PA66-GF30 絶乾・吸湿（Ultramid A3EG6、8600・6500）、PBT-GF30（Ultradur B4300 G6、8800）、PEEK（Victrex 450G、3800）。特記の無いものは ISO 178・23℃
+- 初版に載せる 18 件（曲げ弾性率、MPa）：PC（SABIC Lexan 141R、2340、ASTM D790）、ABS（SABIC Cycolac MG47、2200、ISO 178）、PP ホモ（LyondellBasell Moplen HP500N、1480、ASTM D790）、PP ブロック（Moplen EP300M、1000）、POM（ジュラコン M90-44、2500）、PA6 絶乾・吸湿（Envalior Akulon K222-D、2850・900）、PA66 絶乾（BASF Ultramid A3K、2900）、PBT（Ultradur B4520、2400）、PMMA（デルペット 80N、3300）、PS（TotalEnergies Crystal 1540、2900）、HIPS（Impact 5240、1850）、PC/ABS（SABIC Cycoloy C1200HF、2300）、変性 PPE（SABIC Noryl 731S、2200）、PA66-GF30 絶乾・吸湿（Ultramid A3EG6、8600・6500）、PBT-GF30（Ultradur B4300 G6、8800）、PEEK（Victrex 450G、3800）。特記の無いものは ISO 178・23℃
 - 載せないもの：PPS（非強化の値をメーカー自身の資料で確かめられない）、PA66 の吸湿（メーカーの資料が「–」）。弾性率を直接入れてもらう
 - 実装のときに、各資料を開いて値をもう一度確かめ、規格の照合役のエージェントにも突き合わせてもらう
 - ガラス繊維入りは試験片の長さ方向（おおむね流れ方向）の値で、直角方向はこれより低いことを注記する
