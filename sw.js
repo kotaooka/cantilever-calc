@@ -1,4 +1,4 @@
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.0.1';
 const APP_CACHE = `cantilever-calc-${VERSION}`;
 const FONT_CACHE = 'cantilever-calc-fonts';
 
